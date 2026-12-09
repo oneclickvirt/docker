@@ -69,5 +69,7 @@ jobs:
           if [[ -n "$INPUT_ASSET" ]]; then
             args+=(--asset "$INPUT_ASSET")
           fi
-          python3 .github/scripts/dufs_release_sync.py \
-            --repository "$GITHUB_REPOSITORY" "${args[@]}"
+          if ! python3 .github/scripts/dufs_release_sync.py \
+            --repository "$GITHUB_REPOSITORY" "${args[@]}"; then
+            echo "::warning title=Dufs mirror sync failed::GitHub Release assets remain available. The mirror will retry on the next scheduled run."
+          fi
