@@ -14,11 +14,11 @@ RUN apt-get update && \
         net-tools \
         procps && \
     apt-get clean && \
-    rm -rf /var/lib/apt/lists/*
+    rm -rf /var/lib/apt/lists/* && \
+    rm -f /etc/ssh/ssh_host_*
 
 RUN mkdir -p /var/run/sshd && \
-    sed -i 's/^root:[^:]*:/root:!:/' /etc/shadow && \
-    rm -f /etc/ssh/ssh_host_*
+    sed -i 's/^root:[^:]*:/root:!:/' /etc/shadow
 
 RUN sed -i 's/^#\?PermitRootLogin.*/PermitRootLogin yes/' /etc/ssh/sshd_config && \
     sed -i 's/^#\?PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config && \
