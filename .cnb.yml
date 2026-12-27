@@ -21,8 +21,10 @@ main:
     allowFailure: true
     stages:
     - name: publish verified image copies
-      script: python3 .github/scripts/dufs_release_sync.py --repository oneclickvirt/docker
-        --all-releases
+      script: |
+        if ! python3 .github/scripts/dufs_release_sync.py --repository oneclickvirt/docker --all-releases; then
+          echo "WARNING: Dufs mirror sync failed. GitHub Release assets remain available."
+        fi
       timeout: 6h
   api_trigger_knowledge:
   - *id001

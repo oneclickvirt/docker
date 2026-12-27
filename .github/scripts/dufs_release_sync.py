@@ -15,6 +15,7 @@ import json
 import os
 from pathlib import Path
 import re
+import sys
 import tempfile
 import time
 from http.client import HTTPSConnection, HTTPConnection
@@ -155,8 +156,12 @@ def publish(endpoint: str, user: str, password: str, path: Path, rel: str,
         "X-Mirror-Published-At": published_at,
     }
     for attempt in range(3):
-        connection = connection_class(parsed.hostname, parsed.port, timeout=180)
+        connection = connection_class(parsed.hostname, parsed.port, timeout=5)
         try:
+            connection.connect()
+            # Large, progressing uploads and server-side checksum verification
+            # need a longer socket timeout than opening the connection.
+            connection.sock.settimeout(180)
             connection.putrequest("POST", request_path)
             for key, value in headers.items():
                 connection.putheader(key, value)
@@ -165,13 +170,13 @@ def publish(endpoint: str, user: str, password: str, path: Path, rel: str,
                 for block in iter(lambda: source_file.read(8 * 1024 * 1024), b""):
                     connection.send(block)
             response = connection.getresponse()
-            body = response.read(4096).decode("utf-8", "replace")
             if 200 <= response.status < 300:
+                body = response.read(4096).decode("utf-8", "replace")
                 try:
                     return json.loads(body)
                 except json.JSONDecodeError:
                     return {"status": response.status, "body": body}
-            raise RuntimeError(f"Dufs publish HTTP {response.status}: {body[:500]}")
+            raise RuntimeError(f"Dufs publish HTTP {response.status}")
         except Exception:
             if attempt == 2:
                 raise
@@ -197,15 +202,18 @@ def main() -> int:
     password = os.environ.get("DUFS_PUBLISH_PASSWORD", "")
     if not args.dry_run and (not endpoint or not user or not password):
         raise SystemExit("DUFS_PUBLISH_URL, DUFS_PUBLISH_USER and DUFS_PUBLISH_PASSWORD are required")
-    releases = release_list(args.repository, None if args.all_releases else (args.tag or None), token)
     catalog = {"entries": {}, "sources": {}}
     if not args.dry_run:
         parsed = urlparse(endpoint)
+        if parsed.scheme not in ("http", "https") or not parsed.hostname:
+            raise ValueError("DUFS_PUBLISH_URL must be an http(s) URL")
         catalog_url = f"{parsed.scheme}://{parsed.netloc}/catalog.json"
-        # Fail early on an unavailable mirror instead of downloading hundreds
-        # of gigabytes that cannot be published. API credentials stay on GitHub.
-        with urlopen(catalog_url, timeout=30) as response:
-            catalog = json.loads(response.read())
+        # Probe before listing releases or fetching any large GitHub assets.
+        with urlopen(catalog_url, timeout=5) as response:
+            catalog = json.load(response)
+        if not isinstance(catalog, dict):
+            raise ValueError("Dufs catalog must be a JSON object")
+    releases = release_list(args.repository, None if args.all_releases else (args.tag or None), token)
     count = 0
     releases.sort(key=lambda r: r.get("published_at") or r.get("created_at") or "")
     for release in releases:
@@ -251,3 +259,6 @@ if __name__ == "__main__":
         raise SystemExit(main())
     except KeyboardInterrupt:
         raise SystemExit(130)
+    except (OSError, ValueError, RuntimeError) as error:
+        print(f"Dufs mirror sync failed: {error}", file=sys.stderr)
+        raise SystemExit(1)
