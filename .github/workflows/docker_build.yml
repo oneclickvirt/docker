@@ -105,12 +105,16 @@ jobs:
           -t ${{ env.IMAGE_NAME }}:${{ matrix.tag_suffix }}-${{ matrix.arch }} \
           --platform linux/${{ matrix.arch }} \
           .
+    - name: Check native image before publishing
+      run: bash tests/native_image_boot.sh "${IMAGE_NAME}:${{ matrix.tag_suffix }}-${{ matrix.arch }}"
     - name: Push arch-specific image to GHCR
       run: |
         docker tag \
           ${{ env.IMAGE_NAME }}:${{ matrix.tag_suffix }}-${{ matrix.arch }} \
           ${{ env.GHCR_IMAGE }}:${{ matrix.tag_suffix }}-${{ matrix.arch }}
-        docker push ${{ env.GHCR_IMAGE }}:${{ matrix.tag_suffix }}-${{ matrix.arch }}
+        # Newer containerd-backed engines can otherwise push an index
+        # even for a native build with a single platform.
+        docker push --platform linux/${{ matrix.arch }} ${{ env.GHCR_IMAGE }}:${{ matrix.tag_suffix }}-${{ matrix.arch }}
     - name: Save Docker image as tar
       run: |
         FILENAME=${{ env.IMAGE_NAME }}_${{ matrix.tag_suffix }}_${{ matrix.arch }}.tar.gz
@@ -150,11 +154,12 @@ jobs:
         password: ${{ secrets.GITHUB_TOKEN }}
     - name: Create and push multi-arch manifest to GHCR
       run: |
-        docker manifest create \
-          ${{ env.GHCR_IMAGE }}:${{ matrix.tag_suffix }} \
-          ${{ env.GHCR_IMAGE }}:${{ matrix.tag_suffix }}-amd64 \
-          ${{ env.GHCR_IMAGE }}:${{ matrix.tag_suffix }}-arm64
-        docker manifest push ${{ env.GHCR_IMAGE }}:${{ matrix.tag_suffix }}
+        set -euo pipefail
+        tag="${GHCR_IMAGE}:${{ matrix.tag_suffix }}"
+        docker buildx imagetools create -t "$tag" "$tag-amd64" "$tag-arm64"
+        docker buildx imagetools inspect --raw "$tag" | jq -e '
+          [.manifests[].platform | select(.os == "linux") | .architecture]
+          | sort == ["amd64", "arm64"]'
   create-releases:
     needs: build-and-push
     runs-on: ubuntu-latest
