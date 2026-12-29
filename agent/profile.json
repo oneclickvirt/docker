@@ -7,7 +7,8 @@
     "Read the platform precheck and installation pages before changing a host.",
     "Use the existing host runtime and its credentials. Instance IDs and names remain the native runtime identifiers.",
     "MCP starts read-only. Set ONECLICKVIRT_MCP_ALLOW_WRITE=1 on the intended host to expose start, graceful stop and restart; deletion, reinstall and arbitrary shell commands are not exposed.",
-    "The adapter uses the configured Docker context. Inspecting containers never returns Config.Env secrets."
+    "The adapter uses the configured Docker context. Inspecting containers never returns Config.Env secrets.",
+    "For a new ReDroid installation, use [the Android guide](https://www.spiritlhl.net/en/guide/docker/docker_android.html). Check both `android` and `ocv-scrcpy-android`, keep 5555 and 8000 on loopback, and preserve `/root/android/data`. Start the Android container before the viewer. Never include credentials from `/root/android_info` in diagnostics."
   ],
   "guide": "https://www.spiritlhl.net/guide/agent_integrations.html",
   "releases": false,
@@ -40,6 +41,7 @@
     "变更宿主机前，先阅读平台准备和安装页。",
     "使用本机已有运行环境及凭据；实例名称和 ID 保持原运行环境的标识。",
     "MCP 默认只读。在目标主机设置 ONECLICKVIRT_MCP_ALLOW_WRITE=1 后才提供启动、正常关机和重启；不提供删除、重装或任意 Shell 执行。",
-    "使用当前 Docker context，查询结果不返回容器 Config.Env 中的敏感变量。"
+    "使用当前 Docker context，查询结果不返回容器 Config.Env 中的敏感变量。",
+    "新版 ReDroid 部署参阅[安卓指南](https://www.spiritlhl.net/guide/docker/docker_android.html)。同时检查 `android` 和 `ocv-scrcpy-android`，先启动安卓再启动查看器，5555 和 8000 仅绑定回环地址。保留 `/root/android/data`，排障时不要输出 `/root/android_info` 中的凭据。"
   ]
 }
