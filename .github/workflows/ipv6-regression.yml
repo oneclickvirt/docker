@@ -54,6 +54,7 @@ jobs:
           bash tests/initialization_test.sh
           bash tests/noninteractive_mode_test.sh
           bash tests/ssh_failure_contract_test.sh
+          bash tests/android_viewer_test.sh
           bash tests/password_persistence_test.sh
           bash tests/host_ipv6_preservation_test.sh
           bash tests/cron_content_test.sh

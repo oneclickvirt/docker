@@ -3,9 +3,9 @@
   "skill_name": "oneclickvirt-docker",
   "mcp": true,
   "files": {
-    "agent/profile.json": "f507ad631b90066b4f5caa1a39153e93602dcd7ea8f0818b94e2f93f77dd6f20",
-    "skills/oneclickvirt-docker/SKILL.md": "e5b43e66a48b28c7f41e1e6f9c2d3ab0c20d3978e6486feeffcc0df39c5d8d81",
-    "skills/oneclickvirt-docker/SKILL_ZH.md": "8aea2ce2260eae8eb24b849ca905fdca5dae677a27c06189a19f8c0703496e7d",
+    "agent/profile.json": "da6a056e501f91335d257e5f170eb873ff9f55dbc64f3965b7f087315656f09f",
+    "skills/oneclickvirt-docker/SKILL.md": "0d65be376e477db4dbd2159a61081db2d9567ae2d2c63d6a8bb1095fd5f513c9",
+    "skills/oneclickvirt-docker/SKILL_ZH.md": "7ab9a77f946321becf08c6c4ad42e930776ef83a966c3dc86b5f178f2ac33b18",
     "agent/server.py": "f4fe673f355a9b8ab06b4f8c1f90251e0ad79e1d9324ee4d62eff5e12ac45b74"
   }
 }
