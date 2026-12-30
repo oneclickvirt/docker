@@ -127,9 +127,46 @@ start_android_pair() {
         -e ADB_LOCAL_TRANSPORT_MAX_PORT=0 "$viewer_image" sh -c '
             until timeout -k 1 4 adb connect 127.0.0.1:5555 >/dev/null 2>&1 &&
                 state=$(timeout -k 1 4 adb -s 127.0.0.1:5555 get-state 2>/dev/null) &&
-                [ "$state" = device ]; do sleep 2; done
+                [ "$state" = device ] &&
+                boot=$(timeout -k 1 4 adb -s 127.0.0.1:5555 shell getprop sys.boot_completed) &&
+                [ "$(printf "%s" "$boot" | tr -d "\r")" = 1 ] &&
+                timeout -k 1 4 adb -s 127.0.0.1:5555 shell service check display | grep -q "display: found"; do sleep 2; done
             exec npm start') || return 1
     docker start "$viewer_id" >/dev/null || return 1
+}
+
+android_boot_timeout() {
+    local seconds=180
+    case "$1" in
+        16.0.0-latest|16.0.0_64only-latest) seconds=1800 ;;
+    esac
+    printf '%s\n' "${ANDROID_BOOT_TIMEOUT_SECONDS:-$seconds}"
+}
+
+# The bundled ws8 server can accept connections after Android restarts
+# but fail to enumerate displays. Read its initial packet without input.
+android_display_ready() {
+    timeout 8 docker exec "$viewer_id" timeout -k 1 6 node -e '
+function fail() { process.exit(1) }
+const WS = globalThis.WebSocket || require("ws")
+const stream = new WS("ws://127.0.0.1:8886/")
+stream.binaryType = "arraybuffer"
+let received = false
+function unavailable() { fail("scrcpy display unavailable") }
+const timer = setTimeout(unavailable, 3500)
+stream.onerror = unavailable
+stream.onclose = () => { if (!received) unavailable() }
+stream.onmessage = event => {
+  if (received) return
+  if (!(event.data instanceof ArrayBuffer)) unavailable()
+  const b = Buffer.from(event.data)
+  if (b.length < 94 || b.toString("ascii", 0, 14) !== "scrcpy_initial" ||
+      b.readInt32BE(78) < 1 || b.readInt32BE(82) !== 0 ||
+      b.readInt32BE(86) <= 0 || b.readInt32BE(90) <= 0) unavailable()
+  received = true
+  clearTimeout(timer)
+  stream.close()
+}'
 }
 
 wait_android() {
@@ -140,7 +177,7 @@ wait_android() {
         if boot=$(timeout 8 docker exec "$viewer_id" timeout -k 1 4 adb -s 127.0.0.1:5555 shell getprop sys.boot_completed 2>/dev/null) &&
            [ "${boot%$'\r'}" = 1 ] &&
            code=$(curl -q --noproxy '*' -s --max-time 4 -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/) &&
-           [ "$code" = 200 ]; then
+           [ "$code" = 200 ] && android_display_ready; then
             consecutive=$((consecutive + 1))
             if [ "$consecutive" -eq 2 ]; then return 0; fi
         else
@@ -246,7 +283,7 @@ unset ANDROID_WEB_PASSWORD
 viewer="ocv-scrcpy-$name"
 guest_image="redroid/redroid:$selected_tag"
 viewer_image="shmayro/scrcpy-web@sha256:952c4b5493c677c68fa573f0ffd96e87d15fbb65169a90d9715c00ea3e84a92c"
-boot_seconds="${ANDROID_BOOT_TIMEOUT_SECONDS:-180}"
+boot_seconds=$(android_boot_timeout "$selected_tag")
 [[ "$name" =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]*$ && "$selected_tag" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ ]] || die "Invalid Android name or tag"
 [[ "$user_name" =~ ^[A-Za-z0-9_.@-]+$ ]] || die "Invalid web username"
 [[ "$boot_seconds" =~ ^[1-9][0-9]{0,5}$ && "$boot_seconds" -le 172800 ]] || die "Invalid ANDROID_BOOT_TIMEOUT_SECONDS"
