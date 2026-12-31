@@ -2,6 +2,12 @@
 # No published ports, credentials, or contact with the registry.
 set -euo pipefail
 image=${1:?expected local image tag}
+if [[ "$image" == spiritlhl:almalinux-* ]]; then
+    # shellcheck disable=SC2016
+    docker run --pull=never --network none --rm --entrypoint /bin/sh "$image" -ec '
+        . /etc/os-release
+        [ "$ID" = almalinux ] && [ "${VERSION_ID%%.*}" = 9 ]'
+fi
 name="verify-guest-$$-$RANDOM"
 trap 'docker rm -f "$name-a" "$name-b" >/dev/null 2>&1 || true' EXIT
 

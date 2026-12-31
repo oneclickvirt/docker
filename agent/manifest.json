@@ -4,8 +4,8 @@
   "mcp": true,
   "files": {
     "agent/profile.json": "da6a056e501f91335d257e5f170eb873ff9f55dbc64f3965b7f087315656f09f",
-    "skills/oneclickvirt-docker/SKILL.md": "0d65be376e477db4dbd2159a61081db2d9567ae2d2c63d6a8bb1095fd5f513c9",
-    "skills/oneclickvirt-docker/SKILL_ZH.md": "7ab9a77f946321becf08c6c4ad42e930776ef83a966c3dc86b5f178f2ac33b18",
+    "skills/oneclickvirt-docker/SKILL.md": "15e850a7900fec091bc6499172dbbe2000e25095f418aedfad400ee9268d2192",
+    "skills/oneclickvirt-docker/SKILL_ZH.md": "d8fdcb6e0acc49507753ad898f245003f46bc124b0d036e8db3be2163d9e5d45",
     "agent/server.py": "f4fe673f355a9b8ab06b4f8c1f90251e0ad79e1d9324ee4d62eff5e12ac45b74"
   }
 }

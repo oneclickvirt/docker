@@ -16,6 +16,7 @@ Operate and troubleshoot docker instances deployed with the OneClickVirt scripts
 - Use the existing host runtime and its credentials. Instance IDs and names remain the native runtime identifiers.
 - MCP starts read-only. Set ONECLICKVIRT_MCP_ALLOW_WRITE=1 on the intended host to expose start, graceful stop and restart; deletion, reinstall and arbitrary shell commands are not exposed.
 - The adapter uses the configured Docker context. Inspecting containers never returns Config.Env secrets.
+- For new AlmaLinux guests, use the maintained AlmaLinux 9 image. Older cached Docker tags can contain AlmaLinux 10. Check /etc/os-release before reusing them and preserve existing containers.
 - For a new ReDroid installation, use [the Android guide](https://www.spiritlhl.net/en/guide/docker/docker_android.html). Check both `android` and `ocv-scrcpy-android`, keep 5555 and 8000 on loopback, and preserve `/root/android/data`. Start the Android container before the viewer. Never include credentials from `/root/android_info` in diagnostics.
 
 ## Install and update

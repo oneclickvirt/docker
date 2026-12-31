@@ -261,7 +261,7 @@ official_image_for_system() {
         ubuntu) echo "ubuntu:latest" ;;
         debian) echo "debian:latest" ;;
         alpine) echo "alpine:latest" ;;
-        almalinux) echo "almalinux:latest" ;;
+        almalinux) echo "almalinux:9" ;;
         rockylinux) echo "rockylinux/rockylinux:9" ;;
         openeuler) echo "openeuler/openeuler:22.03" ;;
         *) echo "$1:latest" ;;
@@ -472,6 +472,19 @@ get_arch() {
     esac
 }
 
+# The old floating tag can point to AlmaLinux 10, whose amd64 userspace
+# needs x86-64-v3. Check the actual OS even when a cached tag looks current.
+image_matches_system() {
+    [ "$1" = almalinux ] || return 0
+    docker run --rm --pull=never --network none --read-only --cap-drop=ALL \
+        --security-opt=no-new-privileges --entrypoint /bin/sh "$2" -ec '
+        . /etc/os-release
+        [ "$ID" = almalinux ] && [ "${VERSION_ID%%.*}" = 9 ]
+    ' && return 0
+    _yellow "Skipping $2: AlmaLinux 9 required / 需要可运行的 AlmaLinux 9 镜像"
+    return 1
+}
+
 check_image_exists() {
     local system_type=$1
     local arch
@@ -487,7 +500,7 @@ check_image_exists() {
         "$canonical_image" \
         "spiritlhl:${system_type}"; do
         [ -n "$candidate" ] || continue
-        if echo "$images" | grep -Fxq "$candidate"; then
+        if echo "$images" | grep -Fxq "$candidate" && image_matches_system "$system_type" "$candidate"; then
             _green "Image ${candidate} already exists"
             _green "镜像 ${candidate} 已存在"
             export image_name="$candidate"
@@ -518,7 +531,7 @@ download_and_load_image() {
        [[ -f "/tmp/${tar_filename}" ]] && [[ -s "/tmp/${tar_filename}" ]]; then
         _yellow "Loading image from tar file..."
         _yellow "正在从 tar 文件加载镜像..."
-        if docker load < "/tmp/${tar_filename}"; then
+        if docker load < "/tmp/${tar_filename}" && image_matches_system "$system_type" "$canonical_image"; then
             rm -f "/tmp/${tar_filename}"
             export image_name="${canonical_image}"
             _green "Image loaded successfully: ${image_name}"
@@ -539,8 +552,8 @@ download_and_load_image() {
     for ghcr_image in "$ghcr_manifest" "$ghcr_arch"; do
         _yellow "Trying to pull from GHCR: $ghcr_image"
         _yellow "尝试从 GHCR 拉取镜像: $ghcr_image"
-        if docker pull "${ghcr_image}" 2>/dev/null; then
-            docker tag "${ghcr_image}" "${canonical_image}" 2>/dev/null || true
+        if docker pull "${ghcr_image}" 2>/dev/null && image_matches_system "$system_type" "$ghcr_image"; then
+            docker tag "${ghcr_image}" "${canonical_image}" 2>/dev/null || continue
             export image_name="${canonical_image}"
             _green "Image pulled from GHCR: ${ghcr_image}"
             _green "从 GHCR 拉取镜像成功: ${ghcr_image}"
@@ -551,7 +564,7 @@ download_and_load_image() {
     # 最后回退：从 Docker Hub 拉取官方基础镜像
     _yellow "Trying to pull from Docker Hub: ${official_image}"
     _yellow "尝试从 Docker Hub 拉取镜像: ${official_image}"
-    if docker pull "${official_image}"; then
+    if docker pull "${official_image}" && image_matches_system "$system_type" "$official_image"; then
         export image_name="${official_image}"
         image_is_official_base=true
         _green "Image pulled from Docker Hub: ${image_name}"

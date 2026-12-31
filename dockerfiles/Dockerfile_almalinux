@@ -1,4 +1,4 @@
-FROM almalinux:latest
+FROM almalinux:9
 ENV DEBIAN_FRONTEND=noninteractive
 
 RUN dnf -y update && \

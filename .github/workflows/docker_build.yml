@@ -3,6 +3,9 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   IMAGE_NAME: spiritlhl
   GHCR_IMAGE: ghcr.io/oneclickvirt/docker
+concurrency:
+  group: docker-image-publication-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   script-regression:
     name: IPv6 network script regression
@@ -22,6 +25,7 @@ jobs:
         bash -n scripts/dockerinstall.sh
         shellcheck tests/test_ipv6_network.sh
         bash tests/test_ipv6_network.sh
+        bash tests/almalinux_version_test.sh
         bash tests/password_persistence_test.sh
         bash tests/host_ipv6_preservation_test.sh
         bash tests/cron_content_test.sh
@@ -190,6 +194,12 @@ jobs:
       with:
         system: ${{ matrix.tag_suffix }}
 'on':
+  push:
+    branches: [main]
+    paths:
+    - 'dockerfiles/Dockerfile_*'
+    - 'dockerfiles/entrypoint.sh'
+    - 'scripts/ssh_bash.sh'
   schedule:
   - cron: 0 13 * * *
   workflow_dispatch: null

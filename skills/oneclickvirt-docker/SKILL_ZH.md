@@ -16,6 +16,7 @@ metadata:
 - 使用本机已有运行环境及凭据；实例名称和 ID 保持原运行环境的标识。
 - MCP 默认只读。在目标主机设置 ONECLICKVIRT_MCP_ALLOW_WRITE=1 后才提供启动、正常关机和重启；不提供删除、重装或任意 Shell 执行。
 - 使用当前 Docker context，查询结果不返回容器 Config.Env 中的敏感变量。
+- 新建 AlmaLinux 容器使用维护中的 AlmaLinux 9。旧 Docker 标签可能缓存了 AlmaLinux 10，复用前核对 /etc/os-release，保留已有容器。
 - 新版 ReDroid 部署参阅[安卓指南](https://www.spiritlhl.net/guide/docker/docker_android.html)。同时检查 `android` 和 `ocv-scrcpy-android`，先启动安卓再启动查看器，5555 和 8000 仅绑定回环地址。保留 `/root/android/data`，排障时不要输出 `/root/android_info` 中的凭据。
 
 ## 安装和更新
