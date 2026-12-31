@@ -180,53 +180,15 @@ jobs:
         - rockylinux
         - openeuler
     steps:
-    - name: Load trusted network recovery helpers
-      shell: bash
-      run: |
-        set -euo pipefail
-        curl --fail --silent --show-error --location --connect-timeout 15 --max-time 90 --retry 3 --retry-max-time 180 --retry-connrefused "https://raw.githubusercontent.com/oneclickvirt/docker/main/.github/scripts/ci_network.sh" -o "$RUNNER_TEMP/ci-network.sh"
-    - name: Checkout repository
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Download all artifacts for this OS
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
         pattern: ${{ env.IMAGE_NAME }}_${{ matrix.tag_suffix }}_*
         merge-multiple: true
-    - name: Create GitHub Release and upload assets
-      run: |
-        source "$RUNNER_TEMP/ci-network.sh"
-        TAG=${{ matrix.tag_suffix }}
-        AMD64_FILE=${{ env.IMAGE_NAME }}_${{ matrix.tag_suffix }}_amd64.tar.gz
-        ARM64_FILE=${{ env.IMAGE_NAME }}_${{ matrix.tag_suffix }}_arm64.tar.gz
-
-        if ! gh release view "$TAG" >/dev/null 2>&1; then
-          git tag "$TAG" 2>/dev/null || true
-          git push origin "$TAG" 2>/dev/null || true
-          # shellcheck disable=SC2016 # Markdown backticks and printf placeholders are literal.
-          RELEASE_NOTES=$(printf 'Docker images for %s system.\n\nAvailable architectures:\n- AMD64: `%s`\n- ARM64: `%s`\n\nGHCR images (multi-arch):\n```\ndocker pull %s:%s\n```' \
-            "$TAG" "$AMD64_FILE" "$ARM64_FILE" "${{ env.GHCR_IMAGE }}" "$TAG")
-          gh release create "$TAG" \
-            --title "$TAG" \
-            --notes "$RELEASE_NOTES" \
-            --prerelease=false \
-            --draft=false
-        fi
-
-        EXISTING_FILES=$(gh release view "$TAG" --json assets --jq '.assets[].name')
-
-        for FILE in "$AMD64_FILE" "$ARM64_FILE"; do
-          if echo "$EXISTING_FILES" | grep -q "^$FILE$"; then
-            echo "File $FILE already exists in release $TAG. Deleting it..."
-            gh release delete-asset "$TAG" "$FILE" -y
-            sleep 12
-          fi
-        done
-
-        gh release upload "$TAG" "$AMD64_FILE" "$ARM64_FILE"
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        IMAGE_NAME: ${{ env.IMAGE_NAME }}
-      shell: bash
+    - name: Publish both verified release archives
+      uses: oneclickvirt/images_auto_list/.github/actions/publish-archives@cac4ae400502e10b7cfa65cd82430d5ee5669cb2
+      with:
+        system: ${{ matrix.tag_suffix }}
 'on':
   schedule:
   - cron: 0 13 * * *
